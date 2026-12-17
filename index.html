@@ -420,14 +420,15 @@
     </section>
   </main>
 
-  <!-- Lista de fotos generada con Python: window.FOTOS = [ "https://bucket.../foto1.jpg", ... ] -->
+  <!-- Lista de nombres de archivo generada con Python: window.FOTOS = [ "DSC00382.jpg", ... ] -->
   <script src="lista.js"></script>
 
   <script>
     /**
-     * Las URLs de las fotos vienen completas en lista.js (window.FOTOS).
-     * Genera lista.js con:
-     *   python3 -c "import os,json;base='https://TU_BUCKET/fotos/';print('window.FOTOS = '+json.dumps(sorted(base+f for f in os.listdir('fotos') if f.lower().endswith(('.jpg','.jpeg','.png','.webp','.gif'))))+';')" > lista.js
+     * lista.js contiene SOLO nombres de archivo (window.FOTOS).
+     * El backend (server.js en Render) hace de proxy autenticado hacia B2 privado.
+     * Genera lista.js localmente con:
+     *   python3 -c "import os,json;print('window.FOTOS = '+json.dumps(sorted(f for f in os.listdir('fotos') if f.lower().endswith(('.jpg','.jpeg','.png','.webp','.gif'))))+';')" > lista.js
      */
     const CONFIG = {
       shuffleOnStart: true,
@@ -466,7 +467,9 @@
     }
 
     function buildPlaylist() {
-      const urls = (window.FOTOS || []).filter(Boolean);
+      const urls = (window.FOTOS || [])
+        .filter(Boolean)
+        .map(name => `/fotos/${encodeURIComponent(name)}`);
       state.playlist = CONFIG.shuffleOnStart ? shuffleArray(urls) : urls;
     }
 
