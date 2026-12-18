@@ -598,21 +598,51 @@
       }
     }
 
+    /* =========================================================================
+       CARGA DE IMÁGENES CON CACHÉ (precarga real)
+       ========================================================================= */
+    const imageCache = new Map();
+
+    function loadImage(src) {
+      if (imageCache.has(src)) return imageCache.get(src);
+      const promise = new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('No se pudo cargar ' + src));
+        img.src = src;
+      });
+      imageCache.set(src, promise);
+      return promise;
+    }
+
     function preloadNext(index) {
       if (!state.playlist.length) return;
       const nextIdx = (index + 1) % state.playlist.length;
-      const img = new Image();
-      img.src = state.playlist[nextIdx];
+      loadImage(state.playlist[nextIdx]).catch(() => {});
     }
 
-    function showSlide(index, { withSparkles = true } = {}) {
+    async function showSlide(index, { withSparkles = true } = {}) {
       if (!state.playlist.length) {
         counterEl.textContent = '0 fotos';
         return;
       }
 
-      state.currentIndex = (index + state.playlist.length) % state.playlist.length;
-      const src = state.playlist[state.currentIndex];
+      const targetIndex = (index + state.playlist.length) % state.playlist.length;
+      const src = state.playlist[targetIndex];
+
+      // Esperar a que la imagen esté lista antes de mostrarla
+      try {
+        await loadImage(src);
+      } catch (e) {
+        console.warn(e.message);
+        if (state.playlist.length > 1) {
+          const step = index >= state.currentIndex ? 1 : -1;
+          return showSlide(targetIndex + step, { withSparkles });
+        }
+        return;
+      }
+
+      state.currentIndex = targetIndex;
 
       const nextLayerIdx = state.activeLayer === 0 ? 1 : 0;
       const incoming = layers[nextLayerIdx];
