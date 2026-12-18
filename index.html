@@ -633,14 +633,15 @@
       // Esperar a que la imagen esté lista antes de mostrarla
       try {
         await loadImage(src);
-      } catch (e) {
-        console.warn(e.message);
-        if (state.playlist.length > 1) {
-          const step = index >= state.currentIndex ? 1 : -1;
-          return showSlide(targetIndex + step, { withSparkles });
-        }
-        return;
-      }
+          } catch (e) {
+            console.warn(e.message);
+            // Detener en lugar de entrar en bucle
+            state.isPlaying = false;
+            clearTimeout(state.timer);
+            playPauseBtn.textContent = '▶ Reproducir';
+            counterEl.textContent = 'Error al cargar fotos';
+            return;
+          }
 
       state.currentIndex = targetIndex;
 
